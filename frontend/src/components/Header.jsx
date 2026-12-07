@@ -1,4 +1,4 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 export default function Header() {
@@ -11,21 +11,21 @@ export default function Header() {
   };
 
   return (
-    <header style={{ display: 'flex', gap: '1rem', alignItems: 'center', padding: '1rem', flexWrap: 'wrap' }}>
-      <Link to="/">PadelMatch</Link>
-      <span style={{ flex: 1 }} />
+    <header className="site-header">
+      <Link to="/" className="logo">Padel<span>Match</span></Link>
+      <span className="spacer" />
       {user ? (
         <>
-          <Link to="/home">Home</Link>
-          <Link to="/ratings">Ratings</Link>
-          {user.role === 'owner' && <Link to="/venue">My venue</Link>}
-          <span>Hi, {user.name}</span>
-          <button onClick={handleLogout}>Log out</button>
+          <NavLink to="/home">Home</NavLink>
+          <NavLink to="/ratings">Ratings</NavLink>
+          {user.role === 'owner' && <NavLink to="/venue">My venue</NavLink>}
+          <span className="hi">Hi, {user.name}</span>
+          <button className="secondary" onClick={handleLogout}>Log out</button>
         </>
       ) : (
         <>
-          <Link to="/login">Log in</Link>
-          <Link to="/register">Register</Link>
+          <NavLink to="/login">Log in</NavLink>
+          <NavLink to="/register">Register</NavLink>
         </>
       )}
     </header>

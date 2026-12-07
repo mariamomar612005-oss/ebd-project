@@ -98,11 +98,12 @@ export default function VenueManager() {
   return (
     <div style={{ maxWidth: 720, margin: '2rem auto', padding: '0 1rem' }}>
       <h2>Venue manager dashboard</h2>
-      {error && <p style={{ color: 'tomato' }}>{error}</p>}
-      {message && <p style={{ color: 'lightgreen' }}>{message}</p>}
+      <p style={{ marginBottom: '1.5rem' }}>Add courts, set prices and block slots for maintenance.</p>
+      {error && <p className="msg-error">{error}</p>}
+      {message && <p className="msg-ok">{message}</p>}
 
-      <form onSubmit={onCreate} style={{ display: 'grid', gap: '0.5rem', marginBottom: '2rem' }}>
-        <h3>Add a court</h3>
+      <form onSubmit={onCreate} style={{ display: 'grid', gap: '0.75rem', margin: '1rem 0 2rem' }}>
+        <h3 style={{ marginTop: 0 }}>Add a court</h3>
         <input
           placeholder="Court name, e.g. Court 1"
           value={form.name}
@@ -131,44 +132,48 @@ export default function VenueManager() {
         <button type="submit">Create court</button>
       </form>
 
-      <h3>Your courts</h3>
+      <div className="card">
+      <h3 style={{ marginTop: 0 }}>Your courts</h3>
       {courts.length === 0 && <p>No courts yet.</p>}
       {courts.map((court) => (
-        <div key={court._id} style={{ borderTop: '1px solid gray', padding: '0.75rem 0' }}>
-          <strong>{court.name}</strong> · {court.venueName} · {court.isIndoor ? 'Indoor' : 'Outdoor'}
-          <br />
-          {court.hourlyRate} EGP / hour
-          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginTop: '0.5rem' }}>
+        <div key={court._id} className="court-row">
+          <div>
+            <strong style={{ color: 'var(--text-h)' }}>{court.name}</strong>
+            <span className="tag">{court.isIndoor ? 'Indoor' : 'Outdoor'}</span>
+            <br />
+            {court.venueName} · <span className="price">{court.hourlyRate} EGP / hour</span>
+          </div>
+          <div className="court-actions">
             <input
               type="number"
               min="1"
               placeholder="New rate"
               value={rates[court._id] || ''}
               onChange={(e) => setRates({ ...rates, [court._id]: e.target.value })}
-              style={{ width: 110 }}
             />
             <button onClick={() => onUpdateRate(court)}>Update rate</button>
-            <button onClick={() => setSelectedId(court._id)}>Manage schedule</button>
-            <button onClick={() => onDelete(court)}>Delete</button>
+            <button className="secondary" onClick={() => setSelectedId(court._id)}>Manage schedule</button>
+            <button className="danger" onClick={() => onDelete(court)}>Delete</button>
           </div>
         </div>
       ))}
+      </div>
 
       {selected && (
-        <div style={{ marginTop: '2rem' }}>
-          <h3>Maintenance for {selected.name}</h3>
-          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-          <p>Click a slot to block or unblock it.</p>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: '0.5rem' }}>
+        <div className="card" style={{ marginTop: '2rem' }}>
+          <h3 style={{ marginTop: 0 }}>Maintenance for {selected.name}</h3>
+          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} style={{ maxWidth: 220 }} />
+          <p style={{ marginTop: '0.75rem' }}>Click a slot to block or unblock it.</p>
+          <div className="slot-grid">
             {TIME_SLOTS.map((slot) => (
               <button
                 key={slot}
                 onClick={() => onToggleSlot(slot)}
-                style={{ background: isBlocked(slot) ? 'tomato' : 'seagreen', color: 'white' }}
+                className={isBlocked(slot) ? 'slot blocked' : 'slot'}
               >
                 {slot}
                 <br />
-                {isBlocked(slot) ? 'Blocked' : 'Open'}
+                <small>{isBlocked(slot) ? 'Blocked' : 'Open'}</small>
               </button>
             ))}
           </div>
