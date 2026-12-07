@@ -1,3 +1,4 @@
+
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
@@ -17,6 +18,7 @@ export default function Header() {
       {user ? (
         <>
           <NavLink to="/home">Home</NavLink>
+          <NavLink to="/book-court">Book a Court</NavLink>
           <NavLink to="/ratings">Ratings</NavLink>
           {user.role === 'owner' && <NavLink to="/venue">My venue</NavLink>}
           <span className="hi">Hi, {user.name}</span>

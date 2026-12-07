@@ -1,3 +1,4 @@
+
 const mongoose = require('mongoose');
 
 const bookingSchema = new mongoose.Schema({
@@ -24,5 +25,11 @@ const bookingSchema = new mongoose.Schema({
     required: true
   }
 }, { timestamps: true });
+
+// Prevent two bookings for the same court, date and time
+bookingSchema.index(
+  { courtId: 1, date: 1, timeSlot: 1 },
+  { unique: true }
+);
 
 module.exports = mongoose.model('Booking', bookingSchema);

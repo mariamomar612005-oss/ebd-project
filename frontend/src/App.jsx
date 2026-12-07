@@ -1,3 +1,4 @@
+
 import { Routes, Route } from 'react-router-dom';
 import Header from './components/Header';
 import Footer from './components/Footer';
@@ -8,6 +9,7 @@ import Register from './pages/Register';
 import Home from './pages/Home';
 import RatePlayers from './pages/RatePlayers';
 import VenueManager from './pages/VenueManager';
+import BookCourt from './pages/BookCourt';
 
 function App() {
   return (
@@ -18,6 +20,7 @@ function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/home" element={<ProtectedRoute><Home /></ProtectedRoute>} />
+        <Route path="/book-court" element={<ProtectedRoute><BookCourt /></ProtectedRoute>} />
         <Route path="/ratings" element={<ProtectedRoute><RatePlayers /></ProtectedRoute>} />
         <Route path="/venue" element={<ProtectedRoute><VenueManager /></ProtectedRoute>} />
       </Routes>
