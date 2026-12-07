@@ -18,6 +18,7 @@ export default function Header() {
         <>
           <Link to="/home">Home</Link>
           <Link to="/ratings">Ratings</Link>
+          {user.role === 'owner' && <Link to="/venue">My venue</Link>}
           <span>Hi, {user.name}</span>
           <button onClick={handleLogout}>Log out</button>
         </>

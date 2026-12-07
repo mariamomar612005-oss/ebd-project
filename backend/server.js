@@ -11,6 +11,7 @@ app.get('/api/health', (req, res) => res.status(200).json({ status: 'ok' }));
 app.use('/api/auth', require('./routes/authRoutes'));
 app.use('/api/reviews', require('./routes/reviewRoutes'));
 app.use('/api/matches', require('./routes/matchRoutes'));
+app.use('/api/courts', require('./routes/courtRoutes'));
 
 const PORT = 3000;
 connectDB().then(() => {

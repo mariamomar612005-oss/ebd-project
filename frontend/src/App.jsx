@@ -6,6 +6,7 @@ import Login from './pages/Login';
 import Register from './pages/Register';
 import Home from './pages/Home';
 import RatePlayers from './pages/RatePlayers';
+import VenueManager from './pages/VenueManager';
 
 function App() {
   return (
@@ -17,6 +18,7 @@ function App() {
         <Route path="/register" element={<Register />} />
         <Route path="/home" element={<ProtectedRoute><Home /></ProtectedRoute>} />
         <Route path="/ratings" element={<ProtectedRoute><RatePlayers /></ProtectedRoute>} />
+        <Route path="/venue" element={<ProtectedRoute><VenueManager /></ProtectedRoute>} />
       </Routes>
     </>
   );
