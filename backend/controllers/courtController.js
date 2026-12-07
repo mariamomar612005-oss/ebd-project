@@ -1,9 +1,34 @@
+const mongoose = require('mongoose');
 const Court = require('../models/Court');
 
-// 1. Get all courts (any logged-in user, so players can book them too)
+// The bookable one-hour slots, from "08:00-09:00" to "22:00-23:00".
+// The front end shows the same list.
+const TIME_SLOTS = [];
+for (let h = 8; h < 23; h++) {
+  const start = String(h).padStart(2, '0') + ':00';
+  const end = String(h + 1).padStart(2, '0') + ':00';
+  TIME_SLOTS.push(`${start}-${end}`);
+}
+
+// A rate must be a real number above 0
+const isValidRate = (rate) => !isNaN(parseFloat(rate)) && Number(rate) > 0;
+
+// A date must look like "2026-12-07"
+const isValidDate = (date) => /^\d{4}-\d{2}-\d{2}$/.test(date || '');
+
+// Finds a court only if it belongs to the logged-in manager
+const findOwnCourt = (req) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return null;
+  return Court.findOne({ _id: req.params.id, ownerId: req.user._id });
+};
+
+// 1. Get courts
+//    A venue manager only sees their own courts.
+//    A player sees every court, so they can book one.
 exports.getCourts = async (req, res) => {
   try {
-    const courts = await Court.find().sort({ venueName: 1, name: 1 });
+    const filter = req.user.role === 'owner' ? { ownerId: req.user._id } : {};
+    const courts = await Court.find(filter).sort({ venueName: 1, name: 1 });
     res.status(200).json(courts);
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -15,16 +40,17 @@ exports.createCourt = async (req, res) => {
   try {
     const { name, venueName, hourlyRate, isIndoor } = req.body;
 
-    if (!name || !venueName || hourlyRate === undefined || hourlyRate === '') {
-      return res.status(400).json({ message: 'Name, venue name and hourly rate are required' });
+    if (!name || !name.trim() || !venueName || !venueName.trim()) {
+      return res.status(400).json({ message: 'Court name and venue name are required' });
     }
-    if (Number(hourlyRate) <= 0) {
-      return res.status(400).json({ message: 'Hourly rate must be more than 0' });
+    if (!isValidRate(hourlyRate)) {
+      return res.status(400).json({ message: 'Hourly rate must be a number more than 0' });
     }
 
     const court = await Court.create({
-      name,
-      venueName,
+      ownerId: req.user._id, // the logged-in manager owns this court
+      name: name.trim(),
+      venueName: venueName.trim(),
       hourlyRate: Number(hourlyRate),
       isIndoor: isIndoor === true
     });
@@ -39,11 +65,11 @@ exports.createCourt = async (req, res) => {
 exports.updateRate = async (req, res) => {
   try {
     const { hourlyRate } = req.body;
-    if (!hourlyRate || Number(hourlyRate) <= 0) {
-      return res.status(400).json({ message: 'Hourly rate must be more than 0' });
+    if (!isValidRate(hourlyRate)) {
+      return res.status(400).json({ message: 'Hourly rate must be a number more than 0' });
     }
 
-    const court = await Court.findById(req.params.id);
+    const court = await findOwnCourt(req);
     if (!court) {
       return res.status(404).json({ message: 'Court not found' });
     }
@@ -62,11 +88,11 @@ exports.updateRate = async (req, res) => {
 exports.toggleMaintenance = async (req, res) => {
   try {
     const { date, timeSlot } = req.body;
-    if (!date || !timeSlot) {
-      return res.status(400).json({ message: 'Date and time slot are required' });
+    if (!isValidDate(date) || !TIME_SLOTS.includes(timeSlot)) {
+      return res.status(400).json({ message: 'A valid date and time slot are required' });
     }
 
-    const court = await Court.findById(req.params.id);
+    const court = await findOwnCourt(req);
     if (!court) {
       return res.status(404).json({ message: 'Court not found' });
     }
@@ -91,10 +117,11 @@ exports.toggleMaintenance = async (req, res) => {
 // 5. Delete a court (venue manager)
 exports.deleteCourt = async (req, res) => {
   try {
-    const court = await Court.findByIdAndDelete(req.params.id);
+    const court = await findOwnCourt(req);
     if (!court) {
       return res.status(404).json({ message: 'Court not found' });
     }
+    await court.deleteOne();
     res.status(200).json({ message: 'Court deleted' });
   } catch (error) {
     res.status(500).json({ message: error.message });
