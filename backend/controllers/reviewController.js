@@ -1,12 +1,34 @@
 const mongoose = require('mongoose');
 const Review = require('../models/Review');
 const User = require('../models/User');
+const Match = require('../models/Match');
 
 const SCORE_FORMAT = /^\d+\s*[-–]\s*\d+(\s*,\s*\d+\s*[-–]\s*\d+)*$/;
 
+// Find the ids of everyone who played in a match with this user
+// (as the host or as a joined player)
+const getMatchMateIds = async (userId) => {
+  const matches = await Match.find({
+    $or: [{ hostId: userId }, { joinedPlayers: userId }]
+  });
+
+  const ids = [];
+  matches.forEach((match) => {
+    const everyone = [match.hostId, ...match.joinedPlayers];
+    everyone.forEach((id) => {
+      const idText = String(id);
+      if (idText !== String(userId) && !ids.includes(idText)) {
+        ids.push(idText);
+      }
+    });
+  });
+  return ids;
+};
+
 exports.getPlayers = async (req, res) => {
   try {
-    const players = await User.find({ _id: { $ne: req.user._id } }).select('name skillRating role');
+    const ids = await getMatchMateIds(req.user._id);
+    const players = await User.find({ _id: { $in: ids } }).select('name skillRating role');
     res.json(players);
   } catch (err) {
     res.status(500).json({ message: err.message });
@@ -34,6 +56,12 @@ exports.createReview = async (req, res) => {
     }
     const target = await User.findById(targetUserId);
     if (!target) return res.status(404).json({ message: 'Player not found' });
+
+    // Only allow rating someone you actually played a match with
+    const mateIds = await getMatchMateIds(req.user._id);
+    if (!mateIds.includes(String(target._id))) {
+      return res.status(403).json({ message: 'You can only rate players you played a match with' });
+    }
 
     const review = await Review.create({
       reviewerId: req.user._id,
