@@ -20,6 +20,7 @@ export default function Header() {
          <NavLink to="/home">Home</NavLink>
          <NavLink to="/book-court">Book a Court</NavLink>
          <NavLink to="/create-match">Create Match</NavLink>
+         <NavLink to="/matches">Find a Match</NavLink>
          <NavLink to="/ratings">Ratings</NavLink>
           {user.role === 'owner' && <NavLink to="/venue">My venue</NavLink>}
           <span className="hi">Hi, {user.name}</span>

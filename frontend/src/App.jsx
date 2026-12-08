@@ -11,6 +11,7 @@ import RatePlayers from './pages/RatePlayers';
 import VenueManager from './pages/VenueManager';
 import BookCourt from './pages/BookCourt';
 import CreateMatch from './pages/CreateMatch';
+import FindMatches from './pages/FindMatches';
 
 function App() {
   return (
@@ -23,6 +24,7 @@ function App() {
         <Route path="/home" element={<ProtectedRoute><Home /></ProtectedRoute>} />
         <Route path="/book-court" element={<ProtectedRoute><BookCourt /></ProtectedRoute>} />
         <Route path="/create-match" element={<ProtectedRoute><CreateMatch /></ProtectedRoute>} />
+        <Route path="/matches" element={<ProtectedRoute><FindMatches /></ProtectedRoute>} />
         <Route path="/ratings" element={<ProtectedRoute><RatePlayers /></ProtectedRoute>} />
         <Route path="/venue" element={<ProtectedRoute><VenueManager /></ProtectedRoute>} />
       </Routes>
