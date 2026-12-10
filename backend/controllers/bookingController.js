@@ -2,15 +2,8 @@
 const mongoose = require('mongoose');
 const Booking = require('../models/Booking');
 const Court = require('../models/Court');
+const { TIME_SLOTS, isPastSlot } = require('../utils/timeSlots');
 
-// Available one-hour slots, from 08:00 to 23:00
-const TIME_SLOTS = [];
-
-for (let h = 8; h < 23; h++) {
-  const start = String(h).padStart(2, '0') + ':00';
-  const end = String(h + 1).padStart(2, '0') + ':00';
-  TIME_SLOTS.push(`${start}-${end}`);
-}
 
 // Check that a date has the correct format
 const isValidDate = (date) => {
@@ -71,8 +64,9 @@ exports.getAvailableSlots = async (req, res) => {
 
     const unavailableSlots = [...bookedSlots, ...maintenanceSlots];
 
+    // Hide slots that are booked, blocked for maintenance, or already in the past
     const availableSlots = TIME_SLOTS.filter(
-      (slot) => !unavailableSlots.includes(slot)
+      (slot) => !unavailableSlots.includes(slot) && !isPastSlot(date, slot)
     );
 
     res.status(200).json({
@@ -99,11 +93,30 @@ exports.createBooking = async (req, res) => {
       });
     }
 
+    if (isPastSlot(date, timeSlot)) {
+      return res.status(400).json({
+        message: 'You cannot book a time that has already passed'
+      });
+    }
+
     const court = await Court.findById(courtId);
 
     if (!court) {
       return res.status(404).json({
         message: 'Court not found'
+      });
+    }
+
+    // A player cannot be on two courts at the same time
+    const playerBusy = await Booking.findOne({
+      userId: req.user._id,
+      date,
+      timeSlot
+    });
+
+    if (playerBusy) {
+      return res.status(409).json({
+        message: 'You already have a booking at this date and time'
       });
     }
 

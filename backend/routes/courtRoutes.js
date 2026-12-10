@@ -8,6 +8,7 @@ const {
   createCourt,
   updateRate,
   toggleMaintenance,
+  getBookedSlots,
   deleteCourt
 } = require('../controllers/courtController');
 
@@ -18,6 +19,7 @@ router.get('/', protect, getCourts);
 router.post('/', protect, ownerOnly, createCourt);
 router.patch('/:id/rate', protect, ownerOnly, updateRate);
 router.patch('/:id/maintenance', protect, ownerOnly, toggleMaintenance);
+router.get('/:id/booked', protect, ownerOnly, getBookedSlots);
 router.delete('/:id', protect, ownerOnly, deleteCourt);
 
 module.exports = router;

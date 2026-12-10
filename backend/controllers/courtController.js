@@ -1,14 +1,7 @@
 const mongoose = require('mongoose');
 const Court = require('../models/Court');
-
-// The bookable one-hour slots, from "08:00-09:00" to "22:00-23:00".
-// The front end shows the same list.
-const TIME_SLOTS = [];
-for (let h = 8; h < 23; h++) {
-  const start = String(h).padStart(2, '0') + ':00';
-  const end = String(h + 1).padStart(2, '0') + ':00';
-  TIME_SLOTS.push(`${start}-${end}`);
-}
+const Booking = require('../models/Booking');
+const { TIME_SLOTS } = require('../utils/timeSlots');
 
 // A rate must be a real number above 0
 const isValidRate = (rate) => !isNaN(parseFloat(rate)) && Number(rate) > 0;
@@ -102,6 +95,11 @@ exports.toggleMaintenance = async (req, res) => {
     );
 
     if (index === -1) {
+      // A slot a player already booked cannot be blocked
+      const booked = await Booking.findOne({ courtId: court._id, date, timeSlot });
+      if (booked) {
+        return res.status(409).json({ message: 'A player has already booked this slot' });
+      }
       court.maintenanceSlots.push({ date, timeSlot }); // block it
     } else {
       court.maintenanceSlots.splice(index, 1); // unblock it
@@ -114,13 +112,40 @@ exports.toggleMaintenance = async (req, res) => {
   }
 };
 
-// 5. Delete a court (venue manager)
+// 5. Get the booked slots of one of my courts on a date (venue manager)
+exports.getBookedSlots = async (req, res) => {
+  try {
+    const { date } = req.query;
+    if (!isValidDate(date)) {
+      return res.status(400).json({ message: 'A valid date is required' });
+    }
+
+    const court = await findOwnCourt(req);
+    if (!court) {
+      return res.status(404).json({ message: 'Court not found' });
+    }
+
+    const bookings = await Booking.find({ courtId: court._id, date });
+    res.status(200).json(bookings.map((b) => b.timeSlot));
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// 6. Delete a court (venue manager)
 exports.deleteCourt = async (req, res) => {
   try {
     const court = await findOwnCourt(req);
     if (!court) {
       return res.status(404).json({ message: 'Court not found' });
     }
+
+    // Keep courts that players have booked, so their bookings stay valid
+    const hasBookings = await Booking.exists({ courtId: court._id });
+    if (hasBookings) {
+      return res.status(409).json({ message: 'This court has bookings and cannot be deleted' });
+    }
+
     await court.deleteOne();
     res.status(200).json({ message: 'Court deleted' });
   } catch (error) {

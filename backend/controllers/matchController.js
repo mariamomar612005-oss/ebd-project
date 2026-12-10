@@ -2,11 +2,16 @@
 const Match = require('../models/Match');
 const Booking = require('../models/Booking');
 const mongoose = require('mongoose');
+const { isPastSlot } = require('../utils/timeSlots');
 
-// 1. Get all open matches with optional skill-level filtering
+// 1. Get matches a player can see:
+//    open matches, plus full matches they already joined (so they can leave).
+//    Matches in the past, or whose slot the venue blocked, are hidden.
 exports.getOpenMatches = async (req, res) => {
   try {
-    const filter = { isFull: false };
+    const filter = {
+      $or: [{ isFull: false }, { joinedPlayers: req.user._id }]
+    };
 
     if (req.query.skillLevel) {
       filter.skillLevel = req.query.skillLevel;
@@ -14,10 +19,21 @@ exports.getOpenMatches = async (req, res) => {
 
     const matches = await Match.find(filter)
       .populate('hostId', 'name skillRating')
-      .populate('bookingId')
+      .populate({ path: 'bookingId', populate: { path: 'courtId', select: 'name venueName maintenanceSlots' } })
       .populate('joinedPlayers', 'name skillRating');
 
-    res.status(200).json(matches);
+    const visible = matches.filter((match) => {
+      const booking = match.bookingId;
+      if (!booking || !booking.courtId) return false;
+      if (isPastSlot(booking.date, booking.timeSlot)) return false;
+
+      const blocked = booking.courtId.maintenanceSlots.some(
+        (slot) => slot.date === booking.date && slot.timeSlot === booking.timeSlot
+      );
+      return !blocked;
+    });
+
+    res.status(200).json(visible);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
@@ -26,10 +42,18 @@ exports.getOpenMatches = async (req, res) => {
 // 2. Join an open match
 exports.joinMatch = async (req, res) => {
   try {
-    const match = await Match.findById(req.params.id);
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(404).json({ message: 'Match not found' });
+    }
+
+    const match = await Match.findById(req.params.id).populate('bookingId');
 
     if (!match) {
       return res.status(404).json({ message: 'Match not found' });
+    }
+
+    if (!match.bookingId || isPastSlot(match.bookingId.date, match.bookingId.timeSlot)) {
+      return res.status(400).json({ message: 'This match has already started' });
     }
 
     const userId = req.user._id;
@@ -79,7 +103,36 @@ exports.joinMatch = async (req, res) => {
     res.status(500).json({ message: error.message });
   }
 };
-// 3. Create a new open match
+// 3. Leave a match you joined (cancel join)
+exports.leaveMatch = async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(404).json({ message: 'Match not found' });
+    }
+
+    const match = await Match.findById(req.params.id);
+    if (!match) {
+      return res.status(404).json({ message: 'Match not found' });
+    }
+
+    const userId = req.user._id.toString();
+    const index = match.joinedPlayers.findIndex((id) => id.toString() === userId);
+
+    if (index === -1) {
+      return res.status(400).json({ message: 'You have not joined this match' });
+    }
+
+    match.joinedPlayers.splice(index, 1);
+    match.isFull = false; // a place is free again
+    await match.save();
+
+    res.status(200).json({ message: 'You left the match', match });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// 4. Create a new open match
 exports.createMatch = async (req, res) => {
   try {
     const data = req.body || {};
@@ -122,6 +175,20 @@ exports.createMatch = async (req, res) => {
     if (booking.userId.toString() !== req.user._id.toString()) {
       return res.status(403).json({
         message: 'You can only create a match for your own booking'
+      });
+    }
+
+    if (isPastSlot(booking.date, booking.timeSlot)) {
+      return res.status(400).json({
+        message: 'This booking has already passed'
+      });
+    }
+
+    // One open match per booking
+    const existingMatch = await Match.exists({ bookingId: booking._id });
+    if (existingMatch) {
+      return res.status(409).json({
+        message: 'A match already exists for this booking'
       });
     }
 

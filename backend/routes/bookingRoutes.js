@@ -3,6 +3,7 @@ const express = require('express');
 const router = express.Router();
 
 const { protect } = require('../middleware/authMiddleware');
+const { playerOnly } = require('../middleware/ownerMiddleware');
 
 const {
   getMyBookings,
@@ -11,12 +12,12 @@ const {
 } = require('../controllers/bookingController');
 
 // Get available slots for a selected court and date
-router.get('/available', protect, getAvailableSlots);
+router.get('/available', protect, playerOnly, getAvailableSlots);
 
 // Get all bookings made by the logged-in player
-router.get('/my', protect, getMyBookings);
+router.get('/my', protect, playerOnly, getMyBookings);
 
 // Create a new booking
-router.post('/', protect, createBooking);
+router.post('/', protect, playerOnly, createBooking);
 
 module.exports = router;
