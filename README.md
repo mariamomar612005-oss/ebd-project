@@ -23,7 +23,14 @@ PadelMatch is a web application designed to simplify sports court reservations a
 
 ### 3.1 The full product
 
-Out of scope for this course: we build only the use cases listed in 3.2.
+Future features of the full product. These are not built in this course; we build only the use cases in 3.2.
+
+- Real-time push notifications for match invites and booking confirmations
+- Integrated online payment gateway
+- Interactive venue mapping and geolocation court search
+- Automated player leaderboard and skill rating algorithms
+- Tournament creation, automated bracket generation, and league management
+- Automated court lighting control hardware integration
 
 ### 3.2 The use cases we will build
 
