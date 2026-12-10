@@ -19,6 +19,7 @@ app.use('/api/reviews', require('./routes/reviewRoutes'));
 app.use('/api/matches', require('./routes/matchRoutes'));
 app.use('/api/courts', require('./routes/courtRoutes'));
 app.use('/api/bookings', require('./routes/bookingRoutes'));
+app.use('/api/stats', require('./routes/statsRoutes'));
 
 const PORT = 3000;
 connectDB().then(() => {
