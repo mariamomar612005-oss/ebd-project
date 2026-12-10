@@ -53,6 +53,22 @@ export default function FindMatches() {
     }
   };
 
+  // Leave a match you joined, then refresh the list
+  const handleLeave = async (match) => {
+    setJoiningId(match._id);
+    setError('');
+    setMessage('');
+    try {
+      await apiRequest(`/matches/${match._id}/leave`, { method: 'POST' });
+      setMessage(`You left ${match.hostId?.name}'s match.`);
+      await loadMatches(selectedLevel);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setJoiningId('');
+    }
+  };
+
   return (
     <div style={{ padding: '0 1rem' }}>
       <div className="card-head">
@@ -97,20 +113,31 @@ export default function FindMatches() {
               <div>
                 <strong>Hosted by {match.hostId?.name}</strong>
                 <span className="tag">{match.skillLevel}</span>
+                <p>{match.bookingId?.courtId?.venueName} · {match.bookingId?.courtId?.name}</p>
                 <p>Date: {match.bookingId?.date} · Time: {match.bookingId?.timeSlot}</p>
                 <p>Players: {playersNow} / {match.maxPlayers}</p>
                 <p>Cost per player: <span className="price">{match.costPerPlayer} EGP</span></p>
               </div>
 
-              <button
-                onClick={() => handleJoin(match)}
-                disabled={isHost || alreadyJoined || joiningId === match._id}
-              >
-                {isHost ? 'Your match'
-                  : alreadyJoined ? 'Joined'
-                  : joiningId === match._id ? 'Joining...'
-                  : 'Join'}
-              </button>
+              {alreadyJoined ? (
+                <button
+                  className="danger"
+                  onClick={() => handleLeave(match)}
+                  disabled={joiningId === match._id}
+                >
+                  {joiningId === match._id ? 'Leaving...' : 'Leave match'}
+                </button>
+              ) : (
+                <button
+                  onClick={() => handleJoin(match)}
+                  disabled={isHost || match.isFull || joiningId === match._id}
+                >
+                  {isHost ? 'Your match'
+                    : match.isFull ? 'Full'
+                    : joiningId === match._id ? 'Joining...'
+                    : 'Join'}
+                </button>
+              )}
             </div>
           );
         })}

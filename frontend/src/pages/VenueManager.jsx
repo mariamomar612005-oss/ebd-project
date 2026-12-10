@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { apiRequest } from '../api';
 import VenueStats from '../components/VenueStats';
-import { useAuth } from '../context/AuthContext';
 import { getToday } from '../utils/today';
 
 // One-hour slots from 08:00 to 23:00
@@ -14,21 +13,8 @@ for (let h = 8; h < 23; h++) {
 
 const today = getToday();
 
-// Only venue managers may use this page
+// Venue manager dashboard (App.jsx lets only venue managers open it)
 export default function VenueManager() {
-  const { user } = useAuth();
-  if (user.role !== 'owner') {
-    return (
-      <div className="card" style={{ maxWidth: 480, margin: '2rem auto', textAlign: 'center' }}>
-        <h2>Venue managers only</h2>
-        <p>Only venue manager accounts can manage courts.</p>
-      </div>
-    );
-  }
-  return <VenueDashboard />;
-}
-
-function VenueDashboard() {
   const [courts, setCourts] = useState([]);
   const [form, setForm] = useState({ name: '', venueName: '', hourlyRate: '', isIndoor: false });
   const [rates, setRates] = useState({}); // new rate typed for each court
@@ -37,6 +23,7 @@ function VenueDashboard() {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [showForm, setShowForm] = useState(false);
+  const [bookedSlots, setBookedSlots] = useState([]); // slots players booked
 
   const load = async () => {
     try {
@@ -50,6 +37,14 @@ function VenueDashboard() {
   useEffect(() => {
     load();
   }, []);
+
+  // Load which slots players booked on the chosen court and date
+  useEffect(() => {
+    if (!selectedId) return;
+    apiRequest(`/courts/${selectedId}/booked?date=${date}`)
+      .then(setBookedSlots)
+      .catch(fail);
+  }, [selectedId, date]);
 
   const show = (text) => {
     setError('');
@@ -210,19 +205,23 @@ function VenueDashboard() {
             <>
               <h3 style={{ marginTop: 0 }}>Maintenance for {selected.name}</h3>
               <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-              <p style={{ marginTop: '0.75rem' }}>Click a slot to block or unblock it.</p>
+              <p style={{ marginTop: '0.75rem' }}>Click a slot to block or unblock it. Booked slots cannot be blocked.</p>
               <div className="slot-grid">
-                {TIME_SLOTS.map((slot) => (
-                  <button
-                    key={slot}
-                    onClick={() => onToggleSlot(slot)}
-                    className={isBlocked(slot) ? 'slot blocked' : 'slot'}
-                  >
-                    {slot}
-                    <br />
-                    <small>{isBlocked(slot) ? 'Blocked' : 'Open'}</small>
-                  </button>
-                ))}
+                {TIME_SLOTS.map((slot) => {
+                  const booked = bookedSlots.includes(slot);
+                  return (
+                    <button
+                      key={slot}
+                      onClick={() => onToggleSlot(slot)}
+                      disabled={booked}
+                      className={booked ? 'slot booked' : isBlocked(slot) ? 'slot blocked' : 'slot'}
+                    >
+                      {slot}
+                      <br />
+                      <small>{booked ? 'Booked' : isBlocked(slot) ? 'Blocked' : 'Open'}</small>
+                    </button>
+                  );
+                })}
               </div>
             </>
           )}

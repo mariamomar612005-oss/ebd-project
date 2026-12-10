@@ -17,12 +17,18 @@ export default function Header() {
       <span className="spacer" />
       {user ? (
         <>
-         <NavLink to="/home">Home</NavLink>
-         <NavLink to="/book-court">Book a Court</NavLink>
-         <NavLink to="/create-match">Create Match</NavLink>
-         <NavLink to="/matches">Find a Match</NavLink>
-         <NavLink to="/ratings">Ratings</NavLink>
-          {user.role === 'owner' && <NavLink to="/venue">My venue</NavLink>}
+          <NavLink to="/home">Home</NavLink>
+          {/* Players and venue managers see different pages */}
+          {user.role === 'player' ? (
+            <>
+              <NavLink to="/book-court">Book a Court</NavLink>
+              <NavLink to="/create-match">Create Match</NavLink>
+              <NavLink to="/matches">Find a Match</NavLink>
+              <NavLink to="/ratings">Ratings</NavLink>
+            </>
+          ) : (
+            <NavLink to="/venue">My venue</NavLink>
+          )}
           <span className="hi">Hi, {user.name}</span>
           <button className="secondary" onClick={handleLogout}>Log out</button>
         </>

@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from 'react';
 import { apiRequest } from '../api';
+import { isPastSlot } from '../utils/today';
 
 export default function CreateMatch() {
   const [bookings, setBookings] = useState([]);
@@ -18,7 +19,8 @@ export default function CreateMatch() {
     const loadBookings = async () => {
       try {
         const data = await apiRequest('/bookings/my');
-        setBookings(data);
+        // Only upcoming bookings can become a match
+        setBookings(data.filter((b) => !isPastSlot(b.date, b.timeSlot)));
       } catch (err) {
         setError(err.message);
       } finally {
